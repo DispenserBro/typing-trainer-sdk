@@ -1,0 +1,71 @@
+{
+  "name": "@typing-trainer/sdk",
+  "version": "0.1.0",
+  "description": "SDK contracts and helpers for Typing Trainer extensions and mods",
+  "license": "MIT",
+  "type": "commonjs",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "sideEffects": false,
+  "keywords": [
+    "typing-trainer",
+    "sdk",
+    "extensions",
+    "mods",
+    "addons"
+  ],
+  "files": [
+    "dist",
+    "examples",
+    "src",
+    "README.md"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "require": "./dist/index.js",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./contracts": {
+      "types": "./dist/contracts.d.ts",
+      "require": "./dist/contracts.js",
+      "import": "./dist/contracts.js",
+      "default": "./dist/contracts.js"
+    },
+    "./builders": {
+      "types": "./dist/builders.d.ts",
+      "require": "./dist/builders.js",
+      "import": "./dist/builders.js",
+      "default": "./dist/builders.js"
+    },
+    "./assertions": {
+      "types": "./dist/assertions.d.ts",
+      "require": "./dist/assertions.js",
+      "import": "./dist/assertions.js",
+      "default": "./dist/assertions.js"
+    },
+    "./library": {
+      "types": "./dist/library.d.ts",
+      "require": "./dist/library.js",
+      "import": "./dist/library.js",
+      "default": "./dist/library.js"
+    },
+    "./node": {
+      "types": "./dist/node.d.ts",
+      "require": "./dist/node.js",
+      "import": "./dist/node.js",
+      "default": "./dist/node.js"
+    }
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "smoke": "npm run build && node scripts/smoke.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3"
+  }
+}
