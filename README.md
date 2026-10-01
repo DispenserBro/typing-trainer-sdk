@@ -1,89 +1,151 @@
 # Typing Trainer SDK
 
-Публичный SDK для авторов источников расширений, аддонов, модификаций и тем `Typing Trainer`.
+SDK помогает авторам дополнений собирать аддоны, моды, темы и публичные источники расширений для `Typing Trainer` без копирования внутренних файлов приложения.
 
-SDK можно держать в отдельном git-репозитории и подключать в инструментах сборки авторов расширений. Он не импортирует исходники приложения и не требует рядом рабочую копию `typing-trainer`.
+Если коротко: берёте пример из `examples/`, меняете manifest и ресурсы под свой пакет, проверяете структуру через SDK и публикуете результат в своём репозитории.
 
-## Статус
+## Что можно сделать
 
-- Формат пакета: TypeScript + CommonJS build.
-- Публикация в npm не требуется для текущего этапа.
-- Поддерживаемый способ распространения: публичный git-репозиторий с тегами релизов.
-- Совместимость: версия `0.x` считается pre-1.0; breaking changes допускаются между minor-версиями и должны сопровождаться release notes.
-- Root entrypoint `@typing-trainer/sdk` не экспортирует Node-only helpers.
-- Node-only helper доступен только через `@typing-trainer/sdk/node`.
+- Создать content addon: словари, уроки, предметы, достижения, темы и переводы без JavaScript-кода.
+- Создать scripted mod: CommonJS entry-файл, который получает `api` приложения и может менять поведение тренажёра.
+- Собрать тему оформления как отдельный package entry.
+- Подготовить source catalog: публичный источник расширений с `manifest.json`, `addons.json`, `mods.json`, `themes.json` и папками пакетов.
+- Проверить пакет до публикации, чтобы приложение смогло установить его без ручной правки.
 
-## Установка из git
+## Установка
+
+Пока SDK распространяется как отдельный git-репозиторий. Подключайте его в проекте своего расширения так:
 
 ```bash
 npm install github:OWNER/typing-trainer-sdk#v0.1.0
 ```
 
-Для локальной разработки SDK:
+Для локальной разработки самого SDK:
 
 ```bash
 npm install
 npm run smoke
 ```
 
-`npm run smoke` собирает SDK, проверяет CJS/ESM imports, root entrypoint и Node-only helper.
+`npm run smoke` собирает SDK и проверяет root entrypoint, browser-safe экспорты и Node-only helper.
 
-## Примеры
+## Как начать с примера
 
-Готовые стартовые пакеты лежат в `examples/`:
+В папке `examples/` лежат два стартовых варианта:
 
-- `addon-template.json` — шаблон content addon;
-- `hardcore-mode-example/` — пример scripted mod package с manifest, entry script и локалями.
+- `addon-template.json` — готовый content addon с ресурсами.
+- `hardcore-mode-example/` — scripted mod с `manifest.json`, `index.js` и локалями.
 
-## Entry points
+Самый быстрый путь:
 
-```ts
-import {
-  defineModManifest,
-  createModLibraryEntry,
-  assertInstallableExtensionSourcePackage,
-} from '@typing-trainer/sdk';
+1. Скопируйте подходящий пример в свой репозиторий расширения.
+2. Поменяйте `id`, `name`, `version`, `description`, `author` и ресурсы.
+3. Для мода оставьте entry-файл в формате CommonJS:
+
+```js
+module.exports = function (api) {
+  api.log.info('My mod loaded');
+};
 ```
 
-Root entrypoint подходит для build tools и browser/bundler-сценариев: он экспортирует contracts, builders, assertions и library helpers.
+4. Проверьте, что в `permissions` указаны только те возможности, которыми мод реально пользуется.
+5. Установите пакет в приложении через страницу «Аддоны и модификации».
 
-Для записи файлов используйте отдельный Node entrypoint:
+## Как сделать content addon
 
-```ts
-import { writeLibraryEntry } from '@typing-trainer/sdk/node';
+Content addon подходит, когда нужно добавить данные без скриптов: слова, practice packs, уроки, предметы, достижения, темы и локализации.
+
+Минимальная структура одного JSON-файла:
+
+```json
+{
+  "manifestVersion": 1,
+  "id": "my-words-pack",
+  "name": "My Words Pack",
+  "version": "1.0.0",
+  "description": "Набор слов и уроков для тренировки.",
+  "author": "you",
+  "minAppVersion": "2.3.0",
+  "type": "content",
+  "resources": {
+    "words": [
+      {
+        "lang": "en",
+        "words": ["function", "variable", "runtime"]
+      }
+    ]
+  }
+}
 ```
 
-## Что экспортируется
+Для ручной установки в приложении такой addon может быть одним JSON-файлом. Для публикации в source catalog SDK упакует его в папку entry с собственным `manifest.json`.
 
-- manifest constants и типы аддонов, модификаций, тем и источников расширений;
-- закрытые списки catalog/source/status/issue/install-support значений;
-- полный `ModAPI` contract приложения: sections, settings, items, achievements, rules, events, words, lessons, ui, modes, i18n и log;
-- validators для Mod API payloads;
-- builders для manifest-файлов;
-- assertion helpers для ранней проверки данных в инструментах автора;
-- helpers для сборки installable source package;
-- Node helper `writeLibraryEntry` для записи addon/mod/theme entry в библиотеку источника.
+## Как сделать scripted mod
 
-## Source catalog layout
+Мод нужен, если вы хотите менять поведение приложения: добавлять режимы, подключаться к событиям, менять правила, инжектить UI или регистрировать игровые сущности через API.
 
-SDK helpers создают layout для источника расширений:
+Папка мода обычно выглядит так:
+
+```text
+my-mod/
+  manifest.json
+  index.js
+  locales/
+    de.json
+```
+
+`manifest.json`:
+
+```json
+{
+  "manifestVersion": 1,
+  "id": "my-mod",
+  "name": "My Mod",
+  "version": "1.0.0",
+  "description": "Небольшой мод для Typing Trainer.",
+  "author": "you",
+  "minAppVersion": "2.3.0",
+  "type": "mod",
+  "entry": "index.js",
+  "permissions": ["events", "ui", "i18n"]
+}
+```
+
+`index.js`:
+
+```js
+module.exports = function (api) {
+  api.events.on('sessionFinish', function (data) {
+    api.log.info('Session finished: ' + data.entry.wpm + ' WPM');
+  });
+
+  api.ui.registerPanel({
+    id: 'my-mod-panel',
+    location: 'page-top',
+    html: '<strong>My Mod is active</strong>',
+  });
+};
+```
+
+Runtime-файл мода не должен импортировать `@typing-trainer/sdk`. SDK нужен для сборки, типизации и проверки пакета, а в приложение попадает готовый CommonJS entry.
+
+## Как собрать source catalog
+
+Source catalog нужен, если вы хотите опубликовать набор расширений как подключаемый источник. Итоговая структура выглядит так:
 
 ```text
 manifest.json
 addons.json
 mods.json
 themes.json
-focus-mode/
+my-addon/
+  manifest.json
+my-mod/
   manifest.json
   index.js
-  README.md
 ```
 
-`manifest.json` описывает источник. `addons.json`, `mods.json` и `themes.json` содержат списки entry id. Каждый entry хранит собственный `manifest.json` и файлы пакета.
-
-Это отличается от локальной ручной установки аддона в приложении, где content addon может быть одним JSON-файлом. В source catalog аддон, мод или тема всегда лежат как package entry внутри библиотеки источника.
-
-## Пример: мод в библиотеку источника
+Пример сборки одного мода в библиотеку источника:
 
 ```ts
 import {
@@ -103,58 +165,154 @@ const entry = createModLibraryEntry({
     permissions: ['ui'],
   }),
   entrySource: `
-module.exports = function(api) {
-  api.ui.registerPanel({ id: 'focus-panel', location: 'page-top', html: '<b>Focus</b>' });
+module.exports = function (api) {
+  api.ui.registerPanel({
+    id: 'focus-panel',
+    location: 'page-top',
+    html: '<b>Focus mode</b>',
+  });
 };
 `,
   readmeMarkdown: '# Focus Mode',
 });
 
-writeLibraryEntry('path/to/library', entry);
+writeLibraryEntry('public-library', entry, { overwrite: true });
 ```
 
-Этот helper создаст папку `focus-mode`, запишет `manifest.json` и `index.js`, а также добавит `focus-mode` в `mods.json`.
+Этот код создаст папку `public-library/focus-mode/`, запишет `manifest.json` и `index.js`, а также добавит `focus-mode` в `public-library/mods.json`.
 
-Для аддонов и тем есть такие же helpers:
+Для других типов entry используйте похожие helpers:
 
 - `createAddonLibraryEntry`
+- `createModLibraryEntry`
 - `createThemeLibraryEntry`
-- `createExtensionSourcePackage`
 
-Перед публикацией source package запускайте:
+Если нужно собрать весь источник сразу в памяти, используйте `createExtensionSourcePackage`:
 
 ```ts
+import {
+  assertInstallableExtensionSourcePackage,
+  createExtensionSourcePackage,
+} from '@typing-trainer/sdk';
+
+const pkg = createExtensionSourcePackage({
+  manifest: {
+    id: 'my-extension-source',
+    name: 'My Extension Source',
+    version: '1.0.0',
+    description: 'Публичный источник расширений.',
+    author: 'you',
+  },
+  mods: [
+    {
+      manifest: {
+        manifestVersion: 1,
+        id: 'focus-mode',
+        name: 'Focus Mode',
+        version: '1.0.0',
+        type: 'mod',
+        entry: 'index.js',
+        permissions: ['ui'],
+      },
+      entrySource: 'module.exports = function (api) { api.log.info("loaded"); };',
+    },
+  ],
+});
+
 assertInstallableExtensionSourcePackage(pkg);
 ```
 
-Проверка подтверждает source layout, package lists, manifests, `manifest.files` и отсутствие runtime-импортов SDK в entry-файле мода.
+`pkg.files` после этого можно записать на диск, отправить в CI или опубликовать как статические файлы.
 
-## Permissions
+## Как выбрать permissions
 
-Permission `i18n` разрешает оба способа добавления переводов:
+Permissions показывают приложению, какие части API нужны моду. Держите список минимальным: так проще понимать поведение мода и искать проблемы.
 
-- imperative API: `api.i18n.registerLocale(...)` и `api.i18n.registerLocales(...)`;
-- declarative resources: `locales/*.json`, `locales/*.po`, `i18n/*.json`, `i18n/*.po`.
+Основные permissions:
 
-Если `i18n` не указан в manifest permissions, приложение не применяет locale resources мода.
+- `sections` — включение и отключение разделов сайдбара.
+- `settings` — переопределение пользовательских настроек.
+- `items` — добавление, удаление и замена предметов.
+- `achievements` — добавление, удаление и замена достижений.
+- `rules` — изменение игровых правил.
+- `events` — подписка на события приложения.
+- `words` — изменение пула слов.
+- `lessons` — изменение уроков.
+- `ui` — CSS, пользовательские панели и визуальные вставки.
+- `modes` — регистрация новых режимов и страниц.
+- `i18n` — переводы через `api.i18n` или файлы `locales/*.json`, `locales/*.po`, `i18n/*.json`, `i18n/*.po`.
 
-## Runtime entry мода
+`api.log` доступен всегда и не требует отдельного permission.
 
-Runtime-файл мода (`index.js`) не должен импортировать `@typing-trainer/sdk`. SDK нужен на этапе сборки пакета, а в приложение попадает готовый CommonJS entry:
+## Как проверить пакет перед публикацией
 
-```js
-module.exports = function(api) {
-  api.log.info('Mod started');
-};
-```
-
-## Сборка SDK
+Для SDK:
 
 ```bash
-npm install
 npm run build
 npm run smoke
 npm pack --dry-run
 ```
 
-SDK собирается только из собственных `devDependencies`; fallback на зависимости приложения не используется.
+Для своего source catalog:
+
+```ts
+import {
+  assertInstallableExtensionSourcePackage,
+  validateExtensionSourcePackage,
+} from '@typing-trainer/sdk';
+
+const result = validateExtensionSourcePackage(pkg);
+if (!result.ok) {
+  console.error(result.issues);
+  process.exit(1);
+}
+
+assertInstallableExtensionSourcePackage(pkg);
+```
+
+Проверка ловит типовые ошибки: отсутствующий `manifest.json`, сломанные списки `addons.json`/`mods.json`/`themes.json`, неправильные пути файлов, некорректные `manifest.files` и runtime-импорты SDK в entry-файле мода.
+
+## Какие entry points использовать
+
+Root entrypoint подходит для build tools, CI и browser/bundler-сценариев:
+
+```ts
+import {
+  defineAddonManifest,
+  defineModManifest,
+  defineThemeManifest,
+  createAddonLibraryEntry,
+  createModLibraryEntry,
+  createThemeLibraryEntry,
+  createExtensionSourcePackage,
+} from '@typing-trainer/sdk';
+```
+
+Node-only helper для записи файлов вынесен отдельно:
+
+```ts
+import { writeLibraryEntry } from '@typing-trainer/sdk/node';
+```
+
+Не импортируйте `@typing-trainer/sdk/node` в код, который должен выполняться в браузере или внутри runtime entry мода.
+
+## Что публиковать
+
+Для отдельного мода или аддона достаточно папки/файла, который устанавливается вручную через приложение.
+
+Для публичного источника расширений публикуйте source catalog как статические файлы:
+
+```text
+manifest.json
+addons.json
+mods.json
+themes.json
+*/manifest.json
+*/index.js
+*/README.md
+*/card.md
+*/locales/*.json
+```
+
+SDK не привязан к рабочей копии приложения и не читает исходники `typing-trainer`. Это специально: автор расширения может держать SDK и свои пакеты в отдельном публичном git-репозитории.
